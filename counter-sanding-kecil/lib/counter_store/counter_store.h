@@ -22,6 +22,10 @@ public:
     // sudah nol, karena balasan ke HMI (START_OK, STOP_OK) bergantung padanya.
     void reset(bool resetHasil, bool resetModal);
 
+    // Mengisi counter dengan nilai yang dimuat dari penyimpanan saat boot.
+    // TIDAK menandai dirty: ini bukan perubahan, melainkan keadaan awal.
+    void restore(uint32_t hasil, uint32_t modal);
+
     // Membaca kedua counter sebagai satu pasangan yang konsisten.
     CounterSnapshot snapshot() const;
 

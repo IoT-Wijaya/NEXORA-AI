@@ -18,6 +18,7 @@ namespace config
     constexpr unsigned long MQTT_RECONNECT_INTERVAL = 5000UL;
     constexpr unsigned long HEARTBEAT_INTERVAL = 5000UL;
     constexpr uint16_t MQTT_SOCKET_TIMEOUT_S = 3;
+    constexpr unsigned long COUNTER_SAVE_INTERVAL_MS = 10000UL;
     constexpr bool MQTT_USE_LAST_WILL = false;
     static_assert(HEARTBEAT_INTERVAL < 15000UL, "Laravel menganggap OFFLINE jika tidak ada pesan lebih dari 15 detik");
 

@@ -32,6 +32,7 @@
 #include "esp_boot_slots.h"
 #include "esp_task_watchdog.h"
 #include "ota_reporter.h"
+#include "counter_persistence.h"
 
 using namespace config;
 
@@ -64,6 +65,12 @@ MqttService mqtt(mqttClient);
 // =====================================================
 EspSpinLock counterLock;
 CounterStore counters(counterLock);
+
+// =====================================================
+// PERSISTENCE COUNTER (dipakai HANYA oleh networkTask)
+// =====================================================
+NvsBlobStore counterBlobStore("counter");
+CounterPersistence counterPersistence(counterBlobStore, counters, "state", COUNTER_SAVE_INTERVAL_MS);
 
 // Firmware version (dipakai di MQTT Last Will)
 FirmwareInfo firmwareInfo(FW_VERSION, FW_BUILD);
@@ -541,6 +548,14 @@ void laporkanHasilOta(unsigned long now)
   }
 }
 
+// networkTask: bila ada perubahan counter, catat ke flash sebelum restart. Dipanggil dari loop() tepat sebelum restart.
+void simpanCounterSebelumRestart()
+{
+  if (counters.takeDirty())
+    counterPersistence.noteChanged();
+  counterPersistence.flush();
+}
+
 // =====================================================
 // TASK NETWORK (CORE 1)
 // Satu-satunya pemilik MQTT dan LCD.
@@ -597,7 +612,11 @@ void networkTask(void *parameter)
       {
         const CounterSnapshot c = counters.snapshot();
         mqtt.publishChange(c.hasil, c.modal, hitungAktif, ackPesan);
+        counterPersistence.noteChanged();
       }
+
+      if (counterPersistence.service(now) == CounterSaveResult::Failed)
+        Serial.println("PERINGATAN: counter gagal disimpan ke flash.");
 
       ackPesan = nullptr;
       updateLCD();
@@ -637,6 +656,11 @@ void setup()
     Serial.print(tidakValid);
     Serial.println(" nilai konfigurasi tidak valid, memakai nilai bawaan.");
   }
+
+  // CounterPersistence: load dulu sebelum networkTask jalan, agar counter sudah siap saat MQTT tersambung.
+  counterBlobStore.begin();
+  Serial.print("Counter: ");
+  Serial.println(counterLoadResultCode(counterPersistence.load()));
 
   // MAC & Client ID
   if (!identity.begin())

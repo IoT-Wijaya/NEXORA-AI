@@ -43,6 +43,7 @@ namespace config
     constexpr uint8_t ETH_SCK = 18;   // ISI
     constexpr uint8_t ETH_MISO = 19;  // ISI
     constexpr uint8_t ETH_MOSI = 23;  // ISI
+    constexpr int8_t ETH_RST_PIN = -1;
 
     // ---- Pin sensor dan tombol ----
     constexpr uint8_t SENSOR_HASIL = 27; // ISI

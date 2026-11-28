@@ -30,6 +30,14 @@ void CounterStore::reset(bool resetHasil, bool resetModal)
     lock_.unlock();
 }
 
+void CounterStore::restore(uint32_t hasil, uint32_t modal)
+{
+    lock_.lock();
+    hasil_ = hasil;
+    modal_ = modal;
+    lock_.unlock();
+}
+
 CounterSnapshot CounterStore::snapshot() const
 {
     lock_.lock();
