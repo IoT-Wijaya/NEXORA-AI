@@ -153,6 +153,7 @@ void handleLCD()
   }
 }
 
+void simpanCounterSebelumRestart();
 // =====================================================
 // MQTT CALLBACK (berjalan di dalam client.loop() -> networkTask)
 // Memakai char array, bukan String, agar memori tidak terfragmentasi.
@@ -200,6 +201,7 @@ void handleCommand(Command command)
 
   case Command::RestartDevice:
     Serial.println("RESTART ESP32...");
+    simpanCounterSebelumRestart();
     delay(500);
     ESP.restart();
     break;
@@ -494,6 +496,7 @@ void prosesPermintaanOta()
   Serial.print(target);
   Serial.println(" diminta. Memulai ulang ke boot bersih...");
   vTaskDelay(pdMS_TO_TICKS(300));
+  simpanCounterSebelumRestart();
   ESP.restart();
 }
 
@@ -612,14 +615,14 @@ void networkTask(void *parameter)
       {
         const CounterSnapshot c = counters.snapshot();
         mqtt.publishChange(c.hasil, c.modal, hitungAktif, ackPesan);
-        counterPersistence.noteChanged();
       }
+
+      counterPersistence.noteChanged();
+      ackPesan = nullptr;
+      updateLCD();
 
       if (counterPersistence.service(now) == CounterSaveResult::Failed)
         Serial.println("PERINGATAN: counter gagal disimpan ke flash.");
-
-      ackPesan = nullptr;
-      updateLCD();
     }
 
     // -------------------------------------------------
@@ -722,10 +725,6 @@ void setup()
   {
     prosesRollbackBoot();
   }
-
-  // SPI + chip Ethernet (ENC28J60 atau W5500, sesuai config mesin)
-  SPI.begin(ETH_SCK, ETH_MISO, ETH_MOSI, ETH_CS_PIN);
-  Ethernet.init(ETH_CS_PIN);
 
   // DHCP (jika gagal, networkTask akan mengulang otomatis)
   Serial.println("Memulai DHCP...");

@@ -1,0 +1,51 @@
+# ACL Mosquitto untuk pabrik/#.
+#
+# Aturan utama: HANYA pengguna "laravel" yang boleh menerbitkan perintah OTA
+# (pabrik/<mesin>/ota_perintah). Perangkat hanya boleh menulis topiknya sendiri.
+#
+# Nama pengguna perangkat = slug mesin di Laravel, sama dengan segmen kedua topik
+# (TOPIC_BASE di firmware). Contoh: "sanding" -> pabrik/sanding/..., "veneer" (Sanding Besar) ->
+# pabrik/veneer/... %u di bawah diganti nama pengguna yang sedang login.
+#
+# MENAMBAH MESIN BARU: cukup buat pengguna broker dengan nama = slug
+# (mosquitto_passwd -b passwd <slug> <sandi>). Aturan "pattern" di bawah otomatis berlaku;
+# file ini TIDAK perlu diubah. Slug tidak boleh berupa awalan slug lain tanpa pemisah "/":
+# "sanding" dan "veneer" aman karena topik dicocokkan per segmen.
+#
+# PENTING: pelanggaran ACL pada publish dibuang BROKER SECARA DIAM-DIAM; perangkat
+# tidak diberi tahu dan PubSubClient tetap mengembalikan true. Setiap topik yang
+# diterbitkan perangkat harus ada di daftar tulis di bawah.
+
+# --- Server (Laravel): membaca semua, menerbitkan perintah OTA ---
+user laravel
+topic read pabrik/#
+topic write pabrik/+/ota_perintah
+
+# --- HMI Sanding: perintah ke mesin, membaca keadaannya, dan topiknya sendiri ---
+user hmi_sanding
+topic write pabrik/sanding/perintah
+topic read pabrik/sanding/status
+topic read pabrik/sanding/jumlah
+topic read pabrik/sanding/jumlah2
+topic read pabrik/sanding/mode
+topic read pabrik/sanding/ack
+topic read pabrik/sanding/ip
+topic readwrite pabrik/hmi_sanding/#
+
+# --- HMI Sanding Besar: SALIN blok HMI Sanding di atas dengan slug veneer bila ada HMI-nya ---
+#   user hmi_veneer
+#   topic write pabrik/veneer/perintah
+#   topic read  pabrik/veneer/status   (dan jumlah, jumlah2, mode, ack, ip)
+#   topic readwrite pabrik/hmi_veneer/#
+
+# --- Semua perangkat mesin (nama pengguna = slug) ---
+pattern read  pabrik/%u/perintah
+pattern read  pabrik/%u/ota_perintah
+pattern write pabrik/%u/status
+pattern write pabrik/%u/ip
+pattern write pabrik/%u/jumlah
+pattern write pabrik/%u/jumlah2
+pattern write pabrik/%u/mode
+pattern write pabrik/%u/ack
+pattern write pabrik/%u/versi
+pattern write pabrik/%u/ota_status
